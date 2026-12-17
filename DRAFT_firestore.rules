@@ -1,0 +1,302 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'ananyaarun26cs@rnsit.ac.in';
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        isBootstrappedAdmin() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isResponder() {
+      return isVerified() && (
+        isAdmin() ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['responder', 'admin']
+        )
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'requestedRole', 'organization', 'monitoredRegion', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'requestedRole', 'organization', 'monitoredRegion', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.role is string && data.role in ['general', 'responder', 'admin']
+        && data.requestedRole is string && data.requestedRole in ['none', 'responder']
+        && data.organization is string && data.organization.size() <= 100
+        && data.monitoredRegion is string && data.monitoredRegion.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateContact(data) {
+      return data.keys().hasAll(['email', 'phone', 'emailOptIn', 'smsOptIn', 'alertThreshold', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'phone', 'emailOptIn', 'smsOptIn', 'alertThreshold', 'updatedAt'])
+        && data.email is string && data.email.size() <= 160
+        && data.phone is string && data.phone.size() <= 24
+        && data.emailOptIn is bool
+        && data.smsOptIn is bool
+        && data.alertThreshold is string && data.alertThreshold in ['Medium', 'High', 'Critical']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'assignedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'assignedBy', 'createdAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.assignedBy is string && data.assignedBy.size() >= 1 && data.assignedBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidHazardZone(data) {
+      return data.keys().hasAll(['id', 'name', 'region', 'lat', 'lng', 'hazardType', 'severity', 'probability', 'elevationM', 'waterProximityKm', 'rainfallMmH', 'soilMoisture', 'tempDeltaC', 'description', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'region', 'lat', 'lng', 'hazardType', 'severity', 'probability', 'elevationM', 'waterProximityKm', 'rainfallMmH', 'soilMoisture', 'tempDeltaC', 'description', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.region is string && data.region.size() >= 2 && data.region.size() <= 80
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.hazardType is string && data.hazardType in ['Flood', 'Landslide', 'Weather Anomaly']
+        && data.severity is string && data.severity in ['Low', 'Medium', 'High', 'Critical']
+        && data.probability is number && data.probability >= 0 && data.probability <= 100
+        && data.elevationM is number && data.elevationM >= -500 && data.elevationM <= 9000
+        && data.waterProximityKm is number && data.waterProximityKm >= 0 && data.waterProximityKm <= 2000
+        && data.rainfallMmH is number && data.rainfallMmH >= 0 && data.rainfallMmH <= 1000
+        && data.soilMoisture is number && data.soilMoisture >= 0 && data.soilMoisture <= 1
+        && data.tempDeltaC is number && data.tempDeltaC >= -50 && data.tempDeltaC <= 50
+        && data.description is string && data.description.size() <= 500
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmergencyShelter(data) {
+      return data.keys().hasAll(['id', 'name', 'region', 'lat', 'lng', 'capacity', 'occupied', 'elevationM', 'suppliesStatus', 'status', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'region', 'lat', 'lng', 'capacity', 'occupied', 'elevationM', 'suppliesStatus', 'status', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.region is string && data.region.size() >= 2 && data.region.size() <= 80
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.capacity is int && data.capacity >= 1 && data.capacity <= 100000
+        && data.occupied is int && data.occupied >= 0 && data.occupied <= data.capacity
+        && data.elevationM is number && data.elevationM >= -500 && data.elevationM <= 9000
+        && data.suppliesStatus is string && data.suppliesStatus in ['Full', 'Adequate', 'Low']
+        && data.status is string && data.status in ['Open', 'Standby', 'Full']
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEarlyWarningAlert(data) {
+      return data.keys().hasAll(['zoneId', 'zoneName', 'hazardType', 'severity', 'title', 'message', 'recommendedAction', 'channels', 'recipientCount', 'status', 'issuedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['zoneId', 'zoneName', 'hazardType', 'severity', 'title', 'message', 'recommendedAction', 'channels', 'recipientCount', 'status', 'issuedBy', 'createdAt', 'updatedAt'])
+        && data.zoneId is string && data.zoneId.size() >= 1 && data.zoneId.size() <= 64 && data.zoneId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.zoneName is string && data.zoneName.size() >= 2 && data.zoneName.size() <= 100
+        && data.hazardType is string && data.hazardType in ['Flood', 'Landslide', 'Weather Anomaly']
+        && data.severity is string && data.severity in ['Low', 'Medium', 'High', 'Critical']
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 600
+        && data.recommendedAction is string && data.recommendedAction.size() >= 3 && data.recommendedAction.size() <= 400
+        && data.channels is list && data.channels.size() >= 1 && data.channels.size() <= 3 && data.channels[0] is string && data.channels.hasOnly(['Email', 'SMS', 'Dashboard'])
+        && data.recipientCount is int && data.recipientCount >= 0 && data.recipientCount <= 10000000
+        && data.status is string && data.status in ['Active', 'Acknowledged', 'Resolved']
+        && data.issuedBy is string && data.issuedBy.size() >= 1 && data.issuedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAlertSubscription(data) {
+      return data.keys().hasAll(['userId', 'zoneId', 'zoneName', 'minSeverity', 'emailEnabled', 'smsEnabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'zoneId', 'zoneName', 'minSeverity', 'emailEnabled', 'smsEnabled', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.zoneId is string && data.zoneId.size() >= 1 && data.zoneId.size() <= 64 && data.zoneId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.zoneName is string && data.zoneName.size() >= 2 && data.zoneName.size() <= 100
+        && data.minSeverity is string && data.minSeverity in ['Medium', 'High', 'Critical']
+        && data.emailEnabled is bool
+        && data.smsEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidThresholdConfig(data) {
+      return data.keys().hasAll(['rainfallHighMm', 'rainfallCriticalMm', 'soilMoistureHigh', 'soilMoistureCritical', 'tempAnomalyDeltaC', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['rainfallHighMm', 'rainfallCriticalMm', 'soilMoistureHigh', 'soilMoistureCritical', 'tempAnomalyDeltaC', 'updatedBy', 'updatedAt'])
+        && data.rainfallHighMm is number && data.rainfallHighMm >= 1 && data.rainfallHighMm <= 500
+        && data.rainfallCriticalMm is number && data.rainfallCriticalMm >= data.rainfallHighMm && data.rainfallCriticalMm <= 1000
+        && data.soilMoistureHigh is number && data.soilMoistureHigh >= 0.05 && data.soilMoistureHigh <= 1
+        && data.soilMoistureCritical is number && data.soilMoistureCritical >= data.soilMoistureHigh && data.soilMoistureCritical <= 1
+        && data.tempAnomalyDeltaC is number && data.tempAnomalyDeltaC >= 1 && data.tempAnomalyDeltaC <= 30
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(userId) && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && request.auth.uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'general' || isAdmin());
+      allow update: if isVerified() && isValidId(userId) && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'requestedRole', 'organization', 'monitoredRegion', 'updatedAt'])) ||
+          (request.auth.uid == userId && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'requestedRole', 'organization', 'monitoredRegion', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && (request.auth.uid == userId || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+        allow create: if isVerified() && isValidId(userId) && docId == 'contact'
+          && isValidUserPrivateContact(incoming())
+          && (request.auth.uid == userId || isAdmin())
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isValidId(userId) && docId == 'contact'
+          && isValidUserPrivateContact(incoming())
+          && (request.auth.uid == userId || isAdmin())
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'emailOptIn', 'smsOptIn', 'alertThreshold', 'updatedAt']);
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(docId);
+      }
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(userId) && isValidAdminRecord(incoming())
+        && incoming().uid == userId
+        && incoming().assignedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /hazardZones/{zoneId} {
+      allow get: if isValidId(zoneId);
+      allow list: if true;
+      allow create: if isResponder() && isValidId(zoneId) && isValidHazardZone(incoming())
+        && incoming().id == zoneId
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isResponder() && isValidId(zoneId) && isValidHazardZone(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'region', 'lat', 'lng', 'hazardType', 'severity', 'probability', 'elevationM', 'waterProximityKm', 'rainfallMmH', 'soilMoisture', 'tempDeltaC', 'description', 'updatedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(zoneId);
+    }
+
+    match /shelters/{shelterId} {
+      allow get: if isValidId(shelterId);
+      allow list: if true;
+      allow create: if isResponder() && isValidId(shelterId) && isValidEmergencyShelter(incoming())
+        && incoming().id == shelterId
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isResponder() && isValidId(shelterId) && isValidEmergencyShelter(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'region', 'lat', 'lng', 'capacity', 'occupied', 'elevationM', 'suppliesStatus', 'status', 'updatedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(shelterId);
+    }
+
+    match /alerts/{alertId} {
+      allow get: if isValidId(alertId);
+      allow list: if true;
+      allow create: if isResponder() && isValidId(alertId) && isValidEarlyWarningAlert(incoming())
+        && incoming().issuedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isResponder() && isValidId(alertId) && isValidEarlyWarningAlert(incoming())
+        && incoming().zoneId == existing().zoneId
+        && incoming().issuedBy == existing().issuedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().status != 'Resolved' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'severity', 'recommendedAction', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(alertId);
+    }
+
+    match /alertSubscriptions/{subId} {
+      allow get: if isSignedIn() && isValidId(subId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(subId) && isValidAlertSubscription(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(subId) && isValidAlertSubscription(incoming())
+        && (existing().userId == request.auth.uid || isAdmin())
+        && incoming().userId == existing().userId
+        && incoming().zoneId == existing().zoneId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['minSeverity', 'emailEnabled', 'smsEnabled', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(subId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /thresholds/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(configId) && isValidThresholdConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(configId) && isValidThresholdConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['rainfallHighMm', 'rainfallCriticalMm', 'soilMoistureHigh', 'soilMoistureCritical', 'tempAnomalyDeltaC', 'updatedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+  }
+}

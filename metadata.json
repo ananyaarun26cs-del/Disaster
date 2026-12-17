@@ -1,0 +1,6 @@
+{
+  "name": "TerraShield — Disaster Risk Prediction & Management",
+  "description": "Real-time predictive analytics, GIS hazard mapping, early warning alerts, and evacuation management for floods, landslides, and weather anomalies.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

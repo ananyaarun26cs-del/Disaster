@@ -1,0 +1,440 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Operational role and region profile for general users, emergency responders, and administrators.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the user or responder."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["general", "responder", "admin"],
+          "description": "Access role assigned to the account."
+        },
+        "requestedRole": {
+          "type": "string",
+          "enum": ["none", "responder"],
+          "description": "Pending role elevation request submitted by a user."
+        },
+        "organization": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Agency, municipal office, or community affiliation."
+        },
+        "monitoredRegion": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Primary region monitored by the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "role", "requestedRole", "organization", "monitoredRegion", "createdAt", "updatedAt"]
+    },
+    "UserPrivateContact": {
+      "title": "UserPrivateContact",
+      "description": "Isolated PII contact preferences for automated email and SMS early warnings.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Verified notification email address."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "SMS notification phone number."
+        },
+        "emailOptIn": {
+          "type": "boolean",
+          "description": "Whether email warnings are enabled."
+        },
+        "smsOptIn": {
+          "type": "boolean",
+          "description": "Whether SMS warnings are enabled."
+        },
+        "alertThreshold": {
+          "type": "string",
+          "enum": ["Medium", "High", "Critical"],
+          "description": "Minimum severity level that triggers alerts."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["email", "phone", "emailOptIn", "smsOptIn", "alertThreshold", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator lookup record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "assignedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "assignedBy", "createdAt"]
+    },
+    "HazardZone": {
+      "title": "HazardZone",
+      "description": "Monitored geographic hazard zone with weather, terrain, and risk attributes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "region": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "hazardType": {
+          "type": "string",
+          "enum": ["Flood", "Landslide", "Weather Anomaly"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"]
+        },
+        "probability": { "type": "number" },
+        "elevationM": { "type": "number" },
+        "waterProximityKm": { "type": "number" },
+        "rainfallMmH": { "type": "number" },
+        "soilMoisture": { "type": "number" },
+        "tempDeltaC": { "type": "number" },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "region", "lat", "lng", "hazardType", "severity", "probability", "elevationM", "waterProximityKm", "rainfallMmH", "soilMoisture", "tempDeltaC", "description", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "EmergencyShelter": {
+      "title": "EmergencyShelter",
+      "description": "Designated emergency evacuation shelter point and readiness capacity.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "region": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "capacity": { "type": "integer" },
+        "occupied": { "type": "integer" },
+        "elevationM": { "type": "number" },
+        "suppliesStatus": {
+          "type": "string",
+          "enum": ["Full", "Adequate", "Low"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Open", "Standby", "Full"]
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "region", "lat", "lng", "capacity", "occupied", "elevationM", "suppliesStatus", "status", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "EarlyWarningAlert": {
+      "title": "EarlyWarningAlert",
+      "description": "Issued early warning alert distributed via dashboard, email, and SMS channels.",
+      "type": "object",
+      "properties": {
+        "zoneId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "zoneName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "hazardType": {
+          "type": "string",
+          "enum": ["Flood", "Landslide", "Weather Anomaly"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "recommendedAction": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "channels": {
+          "type": "array",
+          "description": "Delivery channels used (max 3)."
+        },
+        "recipientCount": { "type": "integer" },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Acknowledged", "Resolved"]
+        },
+        "issuedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["zoneId", "zoneName", "hazardType", "severity", "title", "message", "recommendedAction", "channels", "recipientCount", "status", "issuedBy", "createdAt", "updatedAt"]
+    },
+    "AlertSubscription": {
+      "title": "AlertSubscription",
+      "description": "User-owned alert subscription for a specific hazard zone.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "zoneId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "zoneName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "minSeverity": {
+          "type": "string",
+          "enum": ["Medium", "High", "Critical"]
+        },
+        "emailEnabled": { "type": "boolean" },
+        "smsEnabled": { "type": "boolean" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "zoneId", "zoneName", "minSeverity", "emailEnabled", "smsEnabled", "createdAt", "updatedAt"]
+    },
+    "ThresholdConfig": {
+      "title": "ThresholdConfig",
+      "description": "System-wide meteorological thresholds used to trigger automated hazard warnings.",
+      "type": "object",
+      "properties": {
+        "rainfallHighMm": { "type": "number" },
+        "rainfallCriticalMm": { "type": "number" },
+        "soilMoistureHigh": { "type": "number" },
+        "soilMoistureCritical": { "type": "number" },
+        "tempAnomalyDeltaC": { "type": "number" },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["rainfallHighMm", "rainfallCriticalMm", "soilMoistureHigh", "soilMoistureCritical", "tempAnomalyDeltaC", "updatedBy", "updatedAt"]
+    },
+    "SmsDispatch": {
+      "title": "SmsDispatch",
+      "description": "Audit log of SMS alert broadcasts and citizen SMS test dispatches with masked recipient summaries.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "zoneId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "zoneName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "hazardType": {
+          "type": "string",
+          "enum": ["Flood", "Landslide", "Weather Anomaly"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 320
+        },
+        "recipientCount": { "type": "integer" },
+        "maskedRecipients": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240
+        },
+        "deliveryMode": {
+          "type": "string",
+          "enum": ["Live Carrier (Twilio)", "Sandbox Preview"]
+        },
+        "deliveryStatus": {
+          "type": "string",
+          "enum": ["Delivered", "Queued", "Sandbox Logged", "Failed"]
+        },
+        "dispatchType": {
+          "type": "string",
+          "enum": ["Responder Broadcast", "Citizen Self-Test"]
+        },
+        "gatewayRef": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "sentBy": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "zoneId", "zoneName", "hazardType", "severity", "message", "recipientCount", "maskedRecipients", "deliveryMode", "deliveryStatus", "dispatchType", "gatewayRef", "sentBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User operational profile and role state."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateContact" },
+      "description": "Isolated user PII contact settings for email and SMS alerts."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator lookup collection."
+    },
+    "/hazardZones/{zoneId}": {
+      "schema": { "$ref": "#/entities/HazardZone" },
+      "description": "Monitored hazard hotspots and risk classifications."
+    },
+    "/shelters/{shelterId}": {
+      "schema": { "$ref": "#/entities/EmergencyShelter" },
+      "description": "Designated emergency evacuation shelter points."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/EarlyWarningAlert" },
+      "description": "Early warning hazard alerts dispatched to responders and citizens."
+    },
+    "/alertSubscriptions/{subId}": {
+      "schema": { "$ref": "#/entities/AlertSubscription" },
+      "description": "Per-user zone alert subscriptions."
+    },
+    "/thresholds/{configId}": {
+      "schema": { "$ref": "#/entities/ThresholdConfig" },
+      "description": "Automated warning threshold configuration."
+    },
+    "/smsDispatches/{dispatchId}": {
+      "schema": { "$ref": "#/entities/SmsDispatch" },
+      "description": "SMS gateway dispatch logs for responder broadcasts and citizen test messages."
+    }
+  }
+}
